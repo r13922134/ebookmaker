@@ -53,6 +53,7 @@ from . import EpubWriter, HTMLWriter
 
 options = Options()
 
+SSML_NS = 'http://www.w3.org/2001/10/synthesis'
 
 match_link_url = re.compile(r'^https?://', re.I)
 match_non_link = re.compile(r'[a-zA-Z0-9_\-\.]*(#.*)?$')
@@ -548,7 +549,7 @@ class Writer(EpubWriter.Writer):
 
     @staticmethod
     def html_for_epub3(xhtml):
-        """ Convert data-epub attribute to epub attributes
+        """ Convert HTML data attributes to EPUB3 and SSML attributes.
         """
         for e in xpath(xhtml, "//@*[starts-with(name(), 'data-epub')]/.."):
             for key in e.attrib.keys():
@@ -557,6 +558,10 @@ class Writer(EpubWriter.Writer):
                     del e.attrib[key]
                     new_key = getattr(NS.epub, key[10:])
                     e.attrib[new_key] = val
+        for name in ('ph', 'alphabet'):
+            data_attr = f'data-ssml-phoneme-{name}'
+            for e in xpath(xhtml, f'//xhtml:*[@{data_attr}]'):
+                e.set(f'{{{SSML_NS}}}{name}', e.attrib.pop(data_attr))
         # other end of work-around for validator bug
         for e in xpath(xhtml, "//xhtml:img[@data-role]"):
             role = e.attrib['data-role']
